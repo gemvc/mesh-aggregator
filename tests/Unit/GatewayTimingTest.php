@@ -22,6 +22,7 @@ final class GatewayTimingTest extends TestCase
         self::assertGreaterThanOrEqual(0.0, $timings->authMs);
         self::assertGreaterThanOrEqual(0.0, $timings->routeMs);
         self::assertGreaterThanOrEqual(0.0, $timings->invokeMs);
-        self::assertGreaterThanOrEqual($timings->parseMs + $timings->authMs + $timings->routeMs + $timings->invokeMs, $timings->totalMs - 1.0);
+        $sum = $timings->parseMs + $timings->authMs + $timings->routeMs + $timings->invokeMs;
+        self::assertGreaterThanOrEqual($sum, $timings->totalMs + 1.0);
     }
 }

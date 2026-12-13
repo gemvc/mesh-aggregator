@@ -1,0 +1,64 @@
+{
+    "name": "gemvc/mesh-aggregator",
+    "description": "Optional Mesh Aggregator: explicit external ingress onto existing Mesh HTTP and user delegation. Not a second identity system or registry.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "gemvc",
+        "mesh",
+        "aggregator",
+        "ingress"
+    ],
+    "authors": [
+        {
+            "name": "Ali Khorsandfard",
+            "homepage": "https://www.gemvc.de"
+        }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "ext-openssl": "*",
+        "gemvc/mesh-contracts": "^0.4.1",
+        "gemvc/mesh-identity": "^0.1.3",
+        "gemvc/mesh-http": "^0.2.1"
+    },
+    "require-dev": {
+        "gemvc/library": "^5.22.5",
+        "gemvc/mesh-auth-gemvc": "^0.1.0",
+        "gemvc/mesh-registry": "^0.1.0",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^10.5"
+    },
+    "suggest": {
+        "gemvc/library": "Thin co-hosted front controller that preserves /api/{Service}/{method}",
+        "gemvc/mesh-auth-gemvc": "Strict GEMVC JWT UserAuthenticator for authenticated ingress",
+        "gemvc/mesh-registry": "Fill the HTTP catalog from a local RegistryReader",
+        "gemvc/mesh-sync": "Synchronize a local Registry; Aggregator does not implement sync"
+    },
+    "autoload": {
+        "psr-4": {
+            "Gemvc\\Mesh\\Aggregator\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Gemvc\\Mesh\\Aggregator\\Tests\\": "tests/"
+        }
+    },
+    "archive": {
+        "exclude": [
+            "/tests",
+            "/.github",
+            "/.phpunit.cache",
+            "/.phpunit.result.cache",
+            "/phpunit.xml",
+            "/phpstan.neon"
+        ]
+    },
+    "scripts": {
+        "phpstan": "phpstan analyse --no-progress",
+        "test": "phpunit --no-coverage"
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

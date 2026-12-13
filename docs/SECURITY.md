@@ -1,0 +1,14 @@
+# Security and trust model
+
+- Default deny ingress allowlist. No wildcard exposure.
+- Raw headers are never identity. Mesh security headers and `X-User-*` are rejected on external ingress.
+- Caller URLs, hosts, and IPs are not destinations. Destinations come from trusted catalog/registry records.
+- Public internet operations still use authenticated Mesh workload hops.
+- User operations use Profile D. Bearer, refresh, and passwords are not forwarded.
+- HTTPS remains required for delegated traffic (mesh-http default).
+- Failed delegated invocation is not downgraded to workload-only.
+- Destination authorization remains mandatory. Aggregator allowlist is not resource ownership.
+- Self instance ids / base URLs are rejected (routing loops).
+- Gateway errors do not include stack traces, keys, or internal addresses.
+- Unsafe business operations are not retried by Aggregator.
+- Do not log Bearer tokens, private keys, grants, or delegation statements.

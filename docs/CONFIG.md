@@ -20,8 +20,13 @@ Default max body 1 MiB, timeout 10s. Per-exposure limits may be stricter.
 
 ## Resolution
 
-- Static: `StaticServiceCatalog` + `StaticServiceResolver`
-- Registry: `RegistryBackedResolver(RegistryReader)` using local/cached reader only
+- Static: `StaticServiceCatalog` + `StaticServiceResolver` from operator `MESH_PEER_*` (or equivalent) destination URLs.
+- Dynamic: local `RegistryReader` (`LocalRegistry` / `CachedRegistryReader`) filled by mesh-sync. This is not a central per-request Registry lookup.
+- Both modes are supported. They are independent authorizations.
+- If both are configured, a static peer for the same service remains eligible even after a Registry removal. Registry removal does not revoke an independently authorized static route.
+- If only dynamic routing is intended, omit static destination URLs and do not inject business `ServiceDefinition` entries from sync topology. Sync peer URLs are transport for mesh-sync, not Aggregator business destinations.
+- A removed dynamic registration must not become reachable through an unintended static fallback. Keep static peers off when qualifying Registry routing.
+- Destination membership revocation fail-closes in both modes. A revoked destination credential is not invoked.
 
 ## Timeouts and size
 

@@ -18,8 +18,8 @@ final class AllowlistIsolationTest extends TestCase
         $second = new FakeDownstreamInvoker();
         $a = GatewayFactory::gateway($first);
         $b = GatewayFactory::gateway($second, null, new \Gemvc\Mesh\Aggregator\Ingress\IngressAllowlist());
-        $ok = $a->handle(Requests::post('/inventory/Inventory/echo', 'x', [], 'text/plain'));
-        $denied = $b->handle(Requests::post('/inventory/Inventory/echo', 'x', [], 'text/plain'));
+        $ok = $a->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
+        $denied = $b->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
         self::assertSame(200, $ok->status);
         self::assertSame(404, $denied->status);
         self::assertSame(1, $first->invocations);
@@ -39,7 +39,7 @@ final class AllowlistIsolationTest extends TestCase
     {
         $invoker = new FakeDownstreamInvoker();
         $gw = GatewayFactory::gateway($invoker);
-        $public = $gw->handle(Requests::post('/inventory/Inventory/echo', 'x', [], 'text/plain'));
+        $public = $gw->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
         $user = $gw->handle(Requests::post(
             '/inventory/Inventory/userOnly',
             '{}',
@@ -48,5 +48,29 @@ final class AllowlistIsolationTest extends TestCase
         self::assertSame(200, $public->status);
         self::assertSame(200, $user->status);
         self::assertSame(2, $invoker->invocations);
+    }
+
+    public function testConsecutiveUserAnonymousUserDoesNotLeakDelegation(): void
+    {
+        $invoker = new FakeDownstreamInvoker();
+        $gw = GatewayFactory::gateway($invoker);
+        $a = $gw->handle(Requests::post(
+            '/inventory/Inventory/userOnly',
+            '{}',
+            [['Authorization', 'Bearer ' . JwtTokens::access(42, 'clerk')]],
+        ));
+        $anon = $gw->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
+        $b = $gw->handle(Requests::post(
+            '/inventory/Inventory/userOnly',
+            '{}',
+            [['Authorization', 'Bearer ' . JwtTokens::access(99, 'clerk')]],
+        ));
+        self::assertSame(200, $a->status);
+        self::assertSame(200, $anon->status);
+        self::assertSame(200, $b->status);
+        self::assertFalse($invoker->delegated === false && $invoker->lastDelegation !== null);
+        self::assertNotNull($invoker->lastDelegation);
+        self::assertSame('99', $invoker->lastDelegation->user->userId);
+        self::assertSame(3, $invoker->invocations);
     }
 }

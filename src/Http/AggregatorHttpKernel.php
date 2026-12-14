@@ -51,6 +51,7 @@ final readonly class AggregatorHttpKernel
         $payload = ContentMetadata::payloadFrom($headerEntries, $body);
         $headers = new HeaderMap(ContentMetadata::withoutPayloadMetadata($headerEntries));
         $query = $get;
+        unset($query['_gemvc_url_path']);
         $remote = is_string($server['REMOTE_ADDR'] ?? null) ? $server['REMOTE_ADDR'] : null;
 
         return $this->gateway->handle(

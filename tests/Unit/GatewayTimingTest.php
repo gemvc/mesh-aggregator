@@ -15,7 +15,7 @@ final class GatewayTimingTest extends TestCase
     {
         $invoker = new FakeDownstreamInvoker();
         $gateway = GatewayFactory::gateway($invoker);
-        $gateway->handle(Requests::post('/inventory/Inventory/echo', 'x', [], 'text/plain'));
+        $gateway->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
         $timings = $gateway->lastTimings();
         self::assertNotNull($timings);
         self::assertGreaterThanOrEqual(0.0, $timings->parseMs);

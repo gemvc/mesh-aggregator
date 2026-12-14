@@ -8,12 +8,11 @@ use Gemvc\Mesh\Contracts\Exception\InvalidContractException;
 use Gemvc\Mesh\Contracts\Security\VerifiedUserContext;
 
 /**
- * Ingress session after {@see \Gemvc\Mesh\Contracts\Security\UserAuthenticator}.
+ * Provider-neutral ingress session. Aggregator core never references GEMVC JWT types.
  *
  * Published {@see \Gemvc\Mesh\Contracts\Security\UserAuthenticator} returns only
- * {@see VerifiedUserContext}. Source expiry and tenant mapping required to issue a
- * User Delegation Statement live on the GEMVC adapter (`GemvcAuthenticatedUser`).
- * This type does not parse JWT and is not a second identity system.
+ * {@see VerifiedUserContext}. Source expiry required for Profile D is supplied by an
+ * {@see IngressUserGate} implementation. Expiry is never invented: values below 1 fail closed.
  */
 final readonly class IngressAuthenticatedUser
 {

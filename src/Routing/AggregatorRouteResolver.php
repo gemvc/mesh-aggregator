@@ -56,8 +56,8 @@ final readonly class AggregatorRouteResolver implements RouteResolver
         $target = $this->resolver->resolveRoute($query, $route);
         $this->loops->assertNotSelf($target);
         $requirement = $target->endpoint->operation->policy->requirement;
-        if ($exposure->auth === IngressAuth::Public && !self::allowsPublicIngress($requirement)) {
-            throw new AuthorizationDenied('User-only destinations cannot be exposed as public ingress.');
+        if ($exposure->auth === IngressAuth::Public && $requirement !== AuthRequirement::Public) {
+            throw new AuthorizationDenied('Public ingress may expose only explicitly public destination operations.');
         }
         if ($exposure->auth === IngressAuth::User && !self::allowsUserIngress($requirement)) {
             throw new AuthorizationDenied('Workload-only destinations cannot be exposed as user ingress.');
@@ -68,11 +68,6 @@ final readonly class AggregatorRouteResolver implements RouteResolver
         }
 
         return new RoutingDecision($target);
-    }
-
-    private static function allowsPublicIngress(AuthRequirement $requirement): bool
-    {
-        return $requirement === AuthRequirement::Public || $requirement === AuthRequirement::Workload;
     }
 
     private static function allowsUserIngress(AuthRequirement $requirement): bool

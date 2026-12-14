@@ -27,14 +27,14 @@ use PHPUnit\Framework\TestCase;
 
 final class AggregatorGatewayTest extends TestCase
 {
-    public function testPublicWorkloadOperationIsForwardedWithoutDelegation(): void
+    public function testPublicDestinationIsForwardedWithoutDelegation(): void
     {
         $invoker = new FakeDownstreamInvoker();
-        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/echo', 'abc', [], 'application/octet-stream'));
+        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/publicPing', 'abc', [], 'application/octet-stream'));
         self::assertSame(200, $response->status);
         self::assertFalse($response->isGatewayError());
         self::assertFalse($invoker->delegated);
-        self::assertSame(['Inventory/echo'], $invoker->reachedOperations);
+        self::assertSame(['Inventory/publicPing'], $invoker->reachedOperations);
         self::assertNotNull($invoker->lastRequest);
         self::assertSame('abc', $invoker->lastRequest->payload->bytes);
         self::assertNull($invoker->lastRequest->subject);
@@ -142,10 +142,10 @@ final class AggregatorGatewayTest extends TestCase
     public function testUnauthorizedHttpMethodIsDenied(): void
     {
         $invoker = new FakeDownstreamInvoker();
-        $request = Requests::post('/inventory/Inventory/echo');
+        $request = Requests::post('/inventory/Inventory/publicPing');
         $get = new \Gemvc\Mesh\Aggregator\Ingress\ExternalRequest(
             'GET',
-            '/inventory/Inventory/echo',
+            '/inventory/Inventory/publicPing',
             $request->headers,
             [],
             $request->payload,
@@ -188,7 +188,7 @@ final class AggregatorGatewayTest extends TestCase
     {
         $invoker = new FakeDownstreamInvoker();
         $response = GatewayFactory::gateway($invoker)->handle(Requests::post(
-            '/inventory/Inventory/echo',
+            '/inventory/Inventory/publicPing',
             'x',
             [['X-Gemvc-Workload-Token', 'forged'], ['Content-Type', 'text/plain']],
             'text/plain',
@@ -201,7 +201,7 @@ final class AggregatorGatewayTest extends TestCase
     {
         $invoker = new FakeDownstreamInvoker();
         $response = GatewayFactory::gateway($invoker)->handle(Requests::post(
-            '/inventory/Inventory/echo',
+            '/inventory/Inventory/publicPing',
             'x',
             [['X-Gemvc-User-Delegation', 'forged.jws']],
         ));
@@ -225,11 +225,59 @@ final class AggregatorGatewayTest extends TestCase
         self::assertSame(0, $invoker->invocations);
     }
 
+    public function testAllowlistedWorkloadOnlyIsNotPublicIngress(): void
+    {
+        $invoker = new FakeDownstreamInvoker();
+        $list = new IngressAllowlist();
+        $list->expose(new IngressExposure(
+            new LogicalRoute(new ServiceId('inventory'), 'Inventory', 'echo', HttpMethod::Post),
+            IngressAuth::Public,
+            [],
+            1024,
+            5.0,
+        ));
+        $response = GatewayFactory::gateway($invoker, null, $list)->handle(Requests::post('/inventory/Inventory/echo', 'x', [], 'text/plain'));
+        self::assertSame(403, $response->status);
+        self::assertSame(0, $invoker->invocations);
+        self::assertSame([], $invoker->reachedOperations);
+    }
+
+    public function testToonPlainTextAndXmlPayloadsPreserveMediaType(): void
+    {
+        $invoker = new FakeDownstreamInvoker();
+        $gateway = GatewayFactory::gateway($invoker);
+        $gateway->handle(Requests::post('/inventory/Inventory/publicPing', 'id: 1', [], 'text/plain'));
+        self::assertNotNull($invoker->lastRequest);
+        self::assertSame('text/plain', $invoker->lastRequest->payload->mediaType);
+        $gateway->handle(Requests::post('/inventory/Inventory/publicPing', '<ping/>', [], 'application/xml'));
+        self::assertNotNull($invoker->lastRequest);
+        self::assertSame('application/xml', $invoker->lastRequest->payload->mediaType);
+        self::assertSame('<ping/>', $invoker->lastRequest->payload->bytes);
+    }
+
+    public function testResponseSanitizerStripsInternalAuthHeaders(): void
+    {
+        $invoker = new FakeDownstreamInvoker(new InvocationResponse(
+            200,
+            new HeaderMap([
+                ['X-Gemvc-Workload-Token', 'secret'],
+                ['X-Powered-By', 'php'],
+                ['Content-Language', 'en'],
+            ]),
+            new ApplicationPayload('ok', 'text/plain'),
+        ));
+        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
+        $names = array_map(static fn (array $row): string => strtolower($row[0]), $response->headers->entries);
+        self::assertNotContains('x-gemvc-workload-token', $names);
+        self::assertNotContains('x-powered-by', $names);
+        self::assertContains('content-language', $names);
+    }
+
     public function testRoutingLoopIsRejected(): void
     {
         $invoker = new FakeDownstreamInvoker();
         $loops = new SelfDestinationGuard(['inventory-01'], ['https://inventory.mesh.test']);
-        $response = GatewayFactory::gateway($invoker, $loops)->handle(Requests::post('/inventory/Inventory/echo'));
+        $response = GatewayFactory::gateway($invoker, $loops)->handle(Requests::post('/inventory/Inventory/publicPing'));
         self::assertSame(502, $response->status);
         self::assertSame(GatewayErrorKind::RoutingLoop, $response->gatewayError);
         self::assertSame(0, $invoker->invocations);
@@ -239,7 +287,7 @@ final class AggregatorGatewayTest extends TestCase
     {
         $invoker = new FakeDownstreamInvoker();
         $body = str_repeat('a', 70000);
-        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/echo', $body, [], 'application/octet-stream'));
+        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/publicPing', $body, [], 'application/octet-stream'));
         self::assertSame(413, $response->status);
         self::assertSame(0, $invoker->invocations);
     }
@@ -248,7 +296,7 @@ final class AggregatorGatewayTest extends TestCase
     {
         $invoker = new FakeDownstreamInvoker();
         $bytes = "\x00\x01\xff";
-        GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/echo', $bytes, [], 'application/octet-stream'));
+        GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/publicPing', $bytes, [], 'application/octet-stream'));
         self::assertNotNull($invoker->lastRequest);
         self::assertSame($bytes, $invoker->lastRequest->payload->bytes);
         self::assertSame('application/octet-stream', $invoker->lastRequest->payload->mediaType);
@@ -270,7 +318,7 @@ final class AggregatorGatewayTest extends TestCase
     public function testInvalidDownstreamAuthenticationIsGatewayError(): void
     {
         $invoker = new FakeDownstreamInvoker(throw: new AuthenticationFailed('HTTP response authentication failed.'));
-        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/echo', 'x', [], 'text/plain'));
+        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
         self::assertSame(502, $response->status);
         self::assertSame(GatewayErrorKind::InvalidAuthenticatedResponse, $response->gatewayError);
     }
@@ -278,14 +326,14 @@ final class AggregatorGatewayTest extends TestCase
     public function testNoEligibleDestinationIsGatewayError(): void
     {
         $invoker = new FakeDownstreamInvoker(throw: new NoSuitableInstanceException('none'));
-        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/echo', 'x', [], 'text/plain'));
+        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
         self::assertSame(503, $response->status);
     }
 
     public function testTransportTimeoutIsGatewayError(): void
     {
         $invoker = new FakeDownstreamInvoker(throw: new TransportException('connection timeout'));
-        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/echo', 'x', [], 'text/plain'));
+        $response = GatewayFactory::gateway($invoker)->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
         self::assertSame(504, $response->status);
         self::assertSame(GatewayErrorKind::DownstreamTimeout, $response->gatewayError);
     }
@@ -294,7 +342,7 @@ final class AggregatorGatewayTest extends TestCase
     {
         $invoker = new FakeDownstreamInvoker();
         $empty = new IngressAllowlist();
-        $response = GatewayFactory::gateway($invoker, null, $empty)->handle(Requests::post('/inventory/Inventory/echo', 'x', [], 'text/plain'));
+        $response = GatewayFactory::gateway($invoker, null, $empty)->handle(Requests::post('/inventory/Inventory/publicPing', 'x', [], 'text/plain'));
         self::assertSame(404, $response->status);
         self::assertSame(0, $invoker->invocations);
     }
@@ -317,7 +365,7 @@ final class AggregatorGatewayTest extends TestCase
         $invoker = new FakeDownstreamInvoker();
         $request = new \Gemvc\Mesh\Aggregator\Ingress\ExternalRequest(
             'POST',
-            '/inventory/Inventory/echo',
+            '/inventory/Inventory/publicPing',
             new HeaderMap([]),
             ['page' => '2'],
             new ApplicationPayload('x', 'text/plain'),

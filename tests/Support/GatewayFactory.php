@@ -32,7 +32,7 @@ final class GatewayFactory
     {
         $list = new IngressAllowlist();
         $list->expose(new IngressExposure(
-            new LogicalRoute(new ServiceId('inventory'), 'Inventory', 'echo', HttpMethod::Post),
+            new LogicalRoute(new ServiceId('inventory'), 'Inventory', 'publicPing', HttpMethod::Post),
             IngressAuth::Public,
             [],
             65536,
@@ -80,6 +80,7 @@ final class GatewayFactory
         $allowlist ??= self::allowlist();
         $clock = new FixedClock(\Gemvc\Mesh\Contracts\Support\UtcTimestamp::parse('2026-06-01T00:00:00Z'));
         $catalog = CatalogFactory::catalog('inventory', [
+            CatalogFactory::publicPing(),
             CatalogFactory::workloadEcho(),
             CatalogFactory::userOnly(),
             CatalogFactory::errorDemo(),

@@ -68,6 +68,15 @@ final class CatalogFactory
         return $catalog;
     }
 
+    public static function publicPing(): HttpEndpoint
+    {
+        return new HttpEndpoint(
+            new OperationRef('Inventory', 'publicPing', new AuthorizationPolicy(AuthRequirement::Public, []), true),
+            HttpMethod::Post,
+            '/api/Inventory/publicPing',
+        );
+    }
+
     public static function workloadEcho(): HttpEndpoint
     {
         return new HttpEndpoint(
@@ -97,7 +106,7 @@ final class CatalogFactory
             new OperationRef(
                 'Inventory',
                 'errorDemo',
-                new AuthorizationPolicy(AuthRequirement::Workload, ['inventory.error-demo']),
+                new AuthorizationPolicy(AuthRequirement::Public, []),
                 true,
             ),
             HttpMethod::Post,

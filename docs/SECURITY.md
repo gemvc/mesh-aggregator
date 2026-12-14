@@ -3,7 +3,7 @@
 - Default deny ingress allowlist. No wildcard exposure.
 - Raw headers are never identity. Mesh security headers and `X-User-*` are rejected on external ingress.
 - Caller URLs, hosts, and IPs are not destinations. Destinations come from trusted catalog/registry records.
-- Public internet operations still use authenticated Mesh workload hops.
+- Public internet operations require an explicitly public destination. Workload-only operations stay internal even when the Aggregator holds a valid workload membership.
 - User operations use Profile D. Bearer, refresh, and passwords are not forwarded.
 - HTTPS remains required for delegated traffic (mesh-http default).
 - Failed delegated invocation is not downgraded to workload-only.

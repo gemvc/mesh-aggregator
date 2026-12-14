@@ -8,7 +8,7 @@ Canonical external path:
 
 ```text
 /{microservice}/{service}/{method}
-POST /inventory/Inventory/echo
+POST /inventory/Inventory/publicPing
 POST /inventory/Inventory/userOnly
 ```
 

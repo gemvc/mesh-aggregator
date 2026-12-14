@@ -30,9 +30,9 @@ There is no reverse dependency from published Mesh packages to Aggregator. `gemv
 
 Registry publication is not internet exposure. `IngressAllowlist` is default deny, no wildcards.
 
-- Public ingress → destination `public` or `workload` → workload-only Mesh invoke.
+- Public ingress → destination `public` only → Mesh workload hop. Allowlisting a workload-only operation as public is rejected (confused-deputy).
 - User ingress → destination `user` or `user_and_workload` → Profile D. Original Bearer is not forwarded.
-- Workload-only destinations cannot be exposed as user ingress.
+- Workload-only destinations cannot be exposed as public or user ingress.
 - User-only destinations cannot be exposed as public ingress.
 
 ## GEMVC boundary
@@ -41,4 +41,4 @@ Registry publication is not internet exposure. `IngressAllowlist` is default den
 
 ## Known contract gap
 
-`UserAuthenticator::authenticate()` returns `VerifiedUserContext` without source expiry. Profile D requires `sourceUserExpiresAt`. `IngressAuthenticatedUser` wraps the mesh-auth-gemvc session (`GemvcAuthenticatedUser`) and does not parse JWT in Aggregator core.
+`UserAuthenticator::authenticate()` returns `VerifiedUserContext` without source expiry. Profile D requires `sourceUserExpiresAt`. The GEMVC adapter maps its session into Aggregator-owned `IngressAuthenticatedUser`. Core does not import GEMVC JWT types. Expiry is never fabricated; values below 1 fail closed.

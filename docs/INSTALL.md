@@ -31,4 +31,18 @@ Keep GEMVC `index.php` Bootstrap for `/api/...`. Dispatch other three-segment pa
 
 ## Two independent Aggregators
 
-Two processes, two memberships, two grants, two allowlists. No Aggregator-to-Aggregator protocol. External load balancers may sit in front. Stopping one does not stop internal Mesh calls.
+Two processes, two memberships, two grants, two allowlists, two local Registry caches. No Aggregator-to-Aggregator protocol. Stopping one does not fail over clients automatically; callers must target a remaining Aggregator. Stopping every Aggregator process (and disabling the co-hosted capability) must leave direct Mesh HTTP between business services intact.
+
+## Explicit external exposure
+
+Only destinations with `AuthRequirement::Public` may be allowlisted as public ingress. Workload-only operations remain internal.
+
+## Native GEMVC routing
+
+`/api/{Service}/{method}` is never an Aggregator path. Co-hosted processes dispatch three-segment `/{microservice}/{service}/{method}` only when `MESH_AGGREGATOR=true`.
+
+## Operational requirements
+
+Independent member keys, independent Delegator Grants, issuer public material, local Registry/sync metadata, TLS server certificates, and `TOKEN_AUDIENCE` for strict JWT. The authority private key stays off application containers.
+
+Request size and timeout are per allowlist exposure (lab default 64 KiB / 8 s). Gateway default max body is 1 MiB.

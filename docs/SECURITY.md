@@ -12,4 +12,4 @@
 - Gateway errors do not include stack traces, keys, or internal addresses.
 - Unsafe business operations are not retried by Aggregator.
 - Do not log Bearer tokens, private keys, grants, or delegation statements.
-- Aggregator strips downstream Mesh authentication headers (`X-Gemvc-*`, workload/delegation documents) before the external response. Hosting-server hop-by-hop headers are out of Aggregator scope.
+- Aggregator strips downstream Mesh authentication headers (`X-Gemvc-*`, workload/delegation documents) before the external response. Hosting-server headers (`Date`, `Server`) are distinct from hop-by-hop headers (`Connection`) and from forwarded downstream headers.

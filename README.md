@@ -1,6 +1,6 @@
 # gemvc/mesh-aggregator
 
-Optional Mesh Aggregator technical preview **0.1.0** (unpublished).
+Optional Mesh Aggregator technical preview **0.1.0**, published on Packagist as `gemvc/mesh-aggregator`.
 
 It exposes an explicit internet allowlist onto existing Mesh HTTP and Profile D delegation. It is not a login service, user directory, second registry, or required hop for internal Mesh communication.
 

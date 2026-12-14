@@ -1,7 +1,5 @@
 # Installation
 
-Unpublished. After owner publication:
-
 ```bash
 composer require gemvc/mesh-aggregator:0.1.0
 ```

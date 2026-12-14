@@ -1,6 +1,6 @@
 # mesh-aggregator 0.1.0 architecture
 
-Unpublished technical preview. Aggregator is an optional capability, not a node type and not a leader.
+Published technical preview on Packagist as `gemvc/mesh-aggregator` 0.1.0. Aggregator is an optional capability, not a node type and not a leader.
 
 ## Package graph
 
